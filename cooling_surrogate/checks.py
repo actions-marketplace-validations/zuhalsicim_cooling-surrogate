@@ -40,6 +40,8 @@ def margins(pred: Prediction, case: physics.Case) -> dict[str, np.ndarray]:
     start = case.half * physics.enthalpy(case.t_melt, case.latent)
     stored = physics.stored_heat(pred.field, case, physics.N_CELLS)
     residual = np.abs(start[:, None] - stored - pred.heat) / physics.removable_heat(case)[:, None]
+    valid_t_cool = np.isfinite(pred.t_cool) & (pred.t_cool > 0)
+    eject_margin = np.where(valid_t_cool, np.abs(pred.field[:, -1, 0] - physics.T_EJECT), np.inf)
     return {
         "within_bounds": np.maximum(below_mould, above_melt),
         "cools_monotonically": np.diff(pred.field, axis=1).max(axis=(1, 2)),
@@ -47,12 +49,12 @@ def margins(pred: Prediction, case: physics.Case) -> dict[str, np.ndarray]:
         # This catches both a slow rise across the wall and a jump after an interior dip.
         "coolest_at_face": (pred.field - np.minimum.accumulate(pred.field, axis=2)).max(axis=(1, 2)),
         "energy_balance": residual.max(axis=1),
-        "ejects_at_cooling_time": np.abs(pred.field[:, -1, 0] - physics.T_EJECT),
+        "ejects_at_cooling_time": eject_margin,
     }
 
 
 def _violates(values: dict[str, np.ndarray], name: str) -> np.ndarray:
-    return np.asarray(values[name] > LIMITS[name], dtype=bool)
+    return np.asarray(~(values[name] <= LIMITS[name]), dtype=bool)
 
 
 def within_bounds(pred: Prediction, case: physics.Case) -> np.ndarray:
