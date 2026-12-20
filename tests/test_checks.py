@@ -4,7 +4,7 @@
 import numpy as np
 import pytest
 
-from cooling_surrogate import checks, physics
+from cooling_surrogate import checks, monitor, physics
 from cooling_surrogate.model import Prediction
 
 PARAMS = np.array([[230.0, 40.0, 2.0, 0.10, 2500.0, 50.0]])
@@ -84,3 +84,27 @@ def test_profile_and_cooling_time_that_disagree(solved: Prediction) -> None:
     field = solved.field.copy()
     field[0, -1] += 5.0
     assert "ejects_at_cooling_time" in _violated(_broken(solved, field=field))
+
+
+def test_non_finite_predictions_fail_closed(solved: Prediction) -> None:
+    nan_field = solved.field.copy()
+    nan_field[0, 2, 4] = np.nan
+    assert _violated(_broken(solved, field=nan_field)) >= {
+        "within_bounds",
+        "cools_monotonically",
+        "coolest_at_face",
+        "energy_balance",
+    }
+    nan_heat = solved.heat.copy()
+    nan_heat[0, 3] = np.nan
+    assert "energy_balance" in _violated(_broken(solved, heat=nan_heat))
+    nan_tcool = np.array([np.nan])
+    assert "ejects_at_cooling_time" in _violated(_broken(solved, t_cool=nan_tcool))
+
+
+def test_non_finite_parameters_flagged_out_of_box() -> None:
+    bad = PARAMS.copy()
+    bad[0, 2] = np.nan
+    lo = np.array([180.0, 20.0, 1.0, 0.05, 500.0, 0.0])
+    hi = np.array([280.0, 80.0, 4.0, 0.25, 5000.0, 120.0])
+    assert monitor.out_of_box(bad, lo, hi) == [["thickness_mm"]]
