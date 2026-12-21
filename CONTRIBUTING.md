@@ -9,9 +9,12 @@ there: [DECISIONS.md](DECISIONS.md).
 python -m venv .venv && . .venv/bin/activate         # Python 3.12
 pip install -r requirements-dev.txt
 pip install pre-commit==4.7.0 && pre-commit install  # hooks run before every commit
+python scripts/check_spdx.py                         # 2-line Apache-2.0 SPDX headers (excluding recipe-locked physics.py/data.py)
 pytest -q
 mypy && vulture && lint-imports                      # strict types, dead code, module boundaries
 coverage run -m pytest -q && coverage report         # with coverage, as in CI
+python examples/01_quickstart.py                     # runnable solver verification & physics checks example
+python examples/02_custom_array_audit.py             # runnable pure-stdlib conservation gate example
 python scripts/make_tables.py --check                # the README tables match results/
 python -m cooling_surrogate.pipeline --config configs/smoke.json --results smoke-results  # tiny run
 pre-commit run --all-files                           # every hook, as CI runs them

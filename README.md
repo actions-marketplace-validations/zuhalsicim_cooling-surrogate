@@ -8,7 +8,7 @@ An int8 thermal surrogate passed bulk error thresholds while failing physical bo
   </a>
 </p>
 
-**Live demo:** [Hugging Face Space](https://huggingface.co/spaces/ZuhalSicim/cooling-surrogate) · **Project page & proof:** [zuhalsicimkaradavut.com/projects/cooling-surrogate](https://zuhalsicimkaradavut.com/projects/cooling-surrogate/) · **Generalized PyTorch audit:** [sciml-precision-audit](https://github.com/zuhalsicim/sciml-precision-audit) · **Author:** [Zuhal Karadavut](https://zuhalsicimkaradavut.com)
+**Live demo:** [Hugging Face Space](https://huggingface.co/spaces/ZuhalSicim/cooling-surrogate) · **Visual trace lab:** [PhysDeck (`v1.2.0`)](https://zuhalsicimkaradavut.com/physdeck/) · **Project page & proof:** [zuhalsicimkaradavut.com/projects/cooling-surrogate](https://zuhalsicimkaradavut.com/projects/cooling-surrogate/) · **Generalized PyTorch audit:** [sciml-precision-audit](https://github.com/zuhalsicim/sciml-precision-audit) · **Author:** [Zuhal Karadavut](https://zuhalsicimkaradavut.com)
 
 ```bash
 pip install -r requirements-dev.txt
@@ -52,6 +52,33 @@ in `results/`. Läuft komplett auf der CPU in wenigen Minuten.
 </details>
 
 ---
+
+## Where teams use this
+
+- **Neural thermal and manufacturing surrogate deployment:** Block quantized or under-trained models that pass aggregate cooling-time and profile RMSE budgets while violating boundary temperatures, monotonic cooling, or enthalpy conservation (`749` of `1,000` `int8` test cases caught automatically).
+- **Solver-backed online inference services:** Serve sub-millisecond surrogate predictions (`0.271 ms` vs `0.342 s`, `1,266x` faster on one CPU thread) inside the verified training box while routing out-of-distribution inputs or physics-violating predictions synchronously to the exact finite-volume solver.
+- **Reproducible scientific ML model registries:** Tie every MLflow candidate version to SHA-256 content-hashed solver splits and recipe hashes so promotion gates never compare models across drifted solver parameters.
+- **Stdlib-only CI rollout conservation gating:** Audit serialized surrogate trajectories for scalar conservation drift, physical bounds, and symmetry/equivariance residuals in GitHub Actions via `physics-conservation-audit` without installing PyTorch, SciPy, or NumPy.
+
+## How it compares to existing tools
+
+| Approach | Blocks `int8` physics violations when RMSE passes | Routes out-of-box live traffic to exact solver | Enforces 95% bootstrap & Wilson upper bounds | Runs stdlib CI rollout gate without PyTorch |
+| :--- | :--- | :--- | :--- | :--- |
+| Scalar RMSE / MAE promotion threshold | No (`int8` passes `1.21 %` p95 error while failing `749 / 1,000` physics cases) | No | Usually point estimates only | Yes |
+| Hard output clamping inside the neural net | Hides boundary excursions without fixing energy balance or monotonicity | No (extrapolates silently outside training box) | No | No |
+| Standard `pytest.approx` regression tests | Only checks fixed golden fixtures | No runtime serving fallback or shadow log audit | No | `pytest` required |
+| **`cooling-surrogate`** | **Yes (5 physical invariants + lineage check)** | **Yes (FastAPI box + physics guard -> finite-volume solver)** | **Yes (percentile bootstrap + Wilson score upper bounds)** | **Yes (`cooling_surrogate.conservation_gate`)** |
+
+## Drop into your codebase in 3 lines
+
+```python
+from cooling_surrogate.conservation_gate import audit_payload, demo_quantized_rollout, evaluate_gate
+
+report = audit_payload(demo_quantized_rollout())
+print(evaluate_gate(report, max_conservation_drift=0.01, max_bound_violations=0).summary_line())
+```
+
+Run the self-contained examples (`python examples/01_quickstart.py` and `python examples/02_custom_array_audit.py`), or combine thermal conservation checks with 21 other precision, PDE, geometry, optics, quantum, and statistical gates in [`invaria`](https://github.com/zuhalsicim/invaria) and inspect failure traces visually in [`physdeck`](https://github.com/zuhalsicim/physdeck) (`v1.2.0`).
 
 ## The question
 
@@ -378,6 +405,11 @@ Or run it in GitHub Actions to block releases that pass RMSE while breaking cons
     fail-on-violation: "true"
 ```
 
+## Architecture, Reproduce, and Scope/Limits
+
+- **Architecture:** Eight-layer `import-linter` hierarchy separating the finite-volume enthalpy solver (`physics.py`), content-hashed datasets (`data.py`), dimensionless MLP (`model.py`), confidence-bound promotion gate (`gate.py`, `checks.py`, `presets.py`), decoupled FastAPI solver-fallback service (`service.py`), and pure-stdlib rollout gate (`conservation_checks.py`, `conservation_gate.py`). See [ARCHITECTURE.md](ARCHITECTURE.md) and [DECISIONS.md](DECISIONS.md) for the Mermaid dataflow diagram and design trade-offs.
+- **Reproduce & Scope:** End-to-end reproduction and Docker serving commands are in [Run it](#run-it); 1D slab assumptions, single-seed intervals, and local SQLite MLflow scope are detailed in [Limits](#limits).
+
 ## Reading order
 
 1. `cooling_surrogate/physics.py`: the solver, the enthalpy, the exact series.
@@ -393,10 +425,11 @@ Or run it in GitHub Actions to block releases that pass RMSE while breaking cons
 
 The discrete maximum principle for Robin cooling, a supercritical CFL positivity counterexample, and Buckingham Pi dimensional invariance (`Fo`, `Bi`, `Ste`) across all 7 SI base units are machine-checked constructively in [`Finitum/Landauer.lean`](https://github.com/Scientia-finita/proofs/blob/main/Finitum/Landauer.lean) and [`Finitum/Scaling.lean`](https://github.com/Scientia-finita/proofs/blob/main/Finitum/Scaling.lean) (0 `sorry`, 0 `Classical.choice`).
 
-Apache-2.0 license. See [LICENSE](LICENSE).
+Apache-2.0 license. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## Related Verification & Scientific Computing Suites
 
+- **Unified Gates & Visual Debugging:** [invaria](https://github.com/zuhalsicim/invaria) ([Interactive WASM Lab](https://zuhalsicimkaradavut.com/invaria/)) · [physdeck](https://github.com/zuhalsicim/physdeck) ([Live Browser Lab `v1.2.0`](https://zuhalsicimkaradavut.com/physdeck/))
 - **Formal Verification (Lean 4 & Safe Rust):** [prob-consistency-guard](https://github.com/zuhalsicim/prob-consistency-guard) · [sql-rewrite-scorecard](https://github.com/zuhalsicim/sql-rewrite-scorecard) ([Interactive SQL 3VL Lab](https://zuhalsicimkaradavut.com/sql-null/)) · [clawvm-lean4-audit](https://github.com/zuhalsicim/clawvm-lean4-audit) · [when-tests-pass](https://github.com/zuhalsicim/when-tests-pass) ([Interactive WASM Mysteries](https://zuhalsicimkaradavut.com/when-tests-pass/)) · [Scientia Finita](https://scientia-finita.github.io)
 - **Numerical Reliability & Physics Simulation:** [tunnel-taught](https://github.com/zuhalsicim/tunnel-taught) ([WebGPU Wind Tunnel](https://zuhalsicimkaradavut.com/tunnel-taught/)) · [sciml-precision-audit](https://github.com/zuhalsicim/sciml-precision-audit) · [mixed-precision-stencils](https://github.com/zuhalsicim/mixed-precision-stencils) ([Float32 Microscope](https://zuhalsicimkaradavut.com/float32/)) · [cooling-surrogate](https://github.com/zuhalsicim/cooling-surrogate) · [dynamics-release-gate](https://github.com/zuhalsicim/dynamics-release-gate)
 - **Inverse Problems, CompBio & Scientific Imaging:** [differentiable-optics](https://github.com/zuhalsicim/differentiable-optics) · [sparse-tomography-lab](https://github.com/zuhalsicim/sparse-tomography-lab) · [inverse-uq-bench](https://github.com/zuhalsicim/inverse-uq-bench) · [geo-med-vision](https://github.com/zuhalsicim/geo-med-vision) · [esm2-precision-audit](https://github.com/zuhalsicim/esm2-precision-audit)

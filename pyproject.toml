@@ -63,7 +63,7 @@ fail_under = 65
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["cooling_surrogate", "scripts", "tests"]
+files = ["cooling_surrogate", "scripts", "tests", "examples"]
 
 [[tool.mypy.overrides]]
 module = ["mlflow.*", "scipy.*", "torch.*"]

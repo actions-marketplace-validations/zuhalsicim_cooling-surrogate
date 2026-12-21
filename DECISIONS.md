@@ -87,3 +87,7 @@ GitHub's code scanning for the Python code: injection, path traversal, unsafe de
 ### CONTRIBUTING.md
 
 The contributor guide (setup, checks, layout, rules for every change) is `CONTRIBUTING.md`, the file GitHub links when someone opens an issue or a pull request. Rejected: rules spread over the README, where nobody looks for them before a change.
+
+### Modular pure-stdlib conservation gate, enforced SPDX headers, and runnable examples (`conservation_checks.py`, `scripts/check_spdx.py`, `examples/`)
+
+`cooling_surrogate/conservation_gate.py` is split into pure audit primitives (`conservation_checks.py`) and the CLI/GitHub Action formatter (`conservation_gate.py`) while keeping every public symbol re-exported from `conservation_gate` and supporting isolated `python3 -I cooling_surrogate/conservation_gate.py` execution without NumPy or PyTorch. `scripts/check_spdx.py` enforces 2-line Apache-2.0 SPDX headers on every Python file while preserving `cooling_surrogate/physics.py` and `cooling_surrogate/data.py` byte-identical to `results/dataset.json` (`recipe.code_sha256`). `examples/01_quickstart.py` and `examples/02_custom_array_audit.py` run in CI on every push. Rejected: editing `results/dataset.json` by hand or keeping unexecuted README-only code snippets.

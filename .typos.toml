@@ -1,0 +1,8 @@
+[default]
+extend-ignore-re = [
+    '(?s)\*\*Kurz auf Deutsch\.\*\*.*?\n\n',  # the German summary of the README
+    '\b[0-9a-f]{12,}\b',  # content hashes such as ds-b17ba686b995
+]
+
+[default.extend-words]
+fo = "fo"  # the Fourier number
