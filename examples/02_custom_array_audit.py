@@ -6,15 +6,20 @@
 from __future__ import annotations
 
 import json
+import sys
 import tempfile
 from pathlib import Path
 
-from cooling_surrogate.conservation_gate import (
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from cooling_surrogate.conservation_gate import (  # noqa: E402
     audit_payload,
     demo_quantized_rollout,
     evaluate_gate,
 )
-from cooling_surrogate.conservation_gate import main as gate_main
+from cooling_surrogate.conservation_gate import main as gate_main  # noqa: E402
 
 
 def main() -> None:
