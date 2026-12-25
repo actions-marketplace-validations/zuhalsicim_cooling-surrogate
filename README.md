@@ -28,6 +28,12 @@ python -m cooling_surrogate.pipeline --config configs/smoke.json --results smoke
   <a href="https://huggingface.co/spaces/ZuhalSicim/cooling-surrogate">
     <img src="https://img.shields.io/badge/Hugging_Face-Live_Space-yellow" alt="Live HF Space" />
   </a>
+  <a href="https://github.com/zuhalsicim/cooling-surrogate/releases/latest">
+    <img src="https://img.shields.io/github/v/release/zuhalsicim/cooling-surrogate" alt="Latest Release" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-Apache_2.0-1B6B73.svg" alt="License: Apache-2.0" />
+  </a>
 </p>
 
 Inside its training box the float32 MLP estimates the cooling time of a moulded part within 0.055 % on average (95 % interval 0.052 to 0.058 %), taking 0.271 ms per request against 0.342 s for the solver. Every figure comes from [`results/`](results/) ([`evaluation.json`](results/evaluation.json), [`speed.json`](results/speed.json), [`gate-v3.json`](results/gate-v3.json)), and CI verifies on every push that the tables below match them.
@@ -53,7 +59,7 @@ in `results/`. Läuft komplett auf der CPU in wenigen Minuten.
 
 ---
 
-## Where teams use this
+## What it is for
 
 - **Neural thermal and manufacturing surrogate deployment:** Block quantized or under-trained models that pass aggregate cooling-time and profile RMSE budgets while violating boundary temperatures, monotonic cooling, or enthalpy conservation (`749` of `1,000` `int8` test cases caught automatically).
 - **Solver-backed online inference services:** Serve sub-millisecond surrogate predictions (`0.271 ms` vs `0.342 s`, `1,266x` faster on one CPU thread) inside the verified training box while routing out-of-distribution inputs or physics-violating predictions synchronously to the exact finite-volume solver.
